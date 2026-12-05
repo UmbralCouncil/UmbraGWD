@@ -65,15 +65,13 @@ Selecting only CSS/JavaScript replaces the corresponding shared source, preservi
 
 Import individual SVG/image/font files to add assets, or import a folder to include linked assets automatically. The editor consolidates linked classic styles/scripts into shared or page sources; arbitrary head metadata is outside the current format. Module files are retained for exported sites; Preview may require a served export for relative module imports or script-driven asset requests.
 
-### Import a folder
+### Open a folder workspace
 
-Choose **Import → Import folder** and select a static site's root folder (or a framework app's built `dist` folder). Umbra recursively imports HTML pages, linked styles/scripts, SVGs, raster images, fonts, audio/video, PDFs and common static files. Nested paths are preserved, including pages with the same basename in different directories. A folder containing only assets adds them to the current site without replacing pages.
+In Electron, choose **Import → Open folder workspace**. The selected directory becomes the workspace. The Files panel opens original HTML, CSS, JavaScript, SVG and other supported files. Code edits full source files, including HTML heads. Save writes changes to their original paths; it does not generate replacement stylesheets or require an export. Reload folder reads external changes. Save rejects conflicts when a file has changed on disk.
 
-SVGs work as image assets and inline markup. The **Assets** panel lists imported files; click or drag an image/SVG onto the canvas. Inline SVG shapes can be selected and styled through fill/stroke properties. Imported bytes are bundled in `.umbra` project files, so the source folder can be moved after import. HTML/body classes, styles and other attributes are preserved.
+Design edits update the original page body while preserving its head. Preview serves the workspace over a local HTTP origin with unsaved edits overlaid in memory, so relative modules, local fetch, nested paths and root-relative assets work. Preview does not save changes automatically. Renderer Node access remains disabled.
 
-CSS image/font URLs and CSS imports resolve against the stylesheet's original folder. Exports include original static assets and generated editor sources, choosing alternative source filenames when originals would collide. Hidden files/directories, dependency folders (`node_modules`, `__pycache__`), symlinks, and unsupported file types are skipped. The desktop scanner does not follow symlinks.
-
-Folder imports allow up to 1,000 supported files / 20 MB and 100 HTML pages. Expanded portable projects are limited to 64 MB; large projects may exceed browser recovery storage, so save a `.umbra` file. This imports static files; it does not run package managers, framework builds, or a backend.
+Browser directory selection still creates a portable snapshot because the browser picker cannot grant general filesystem writes. Use Electron for disk-backed folder workspaces. Saved/recovered workspace snapshots must be reconnected by opening their folder before saving to disk.
 
 ## Export
 
@@ -114,9 +112,9 @@ npm run test:browser
 npm run test:desktop  # Nix + Xvfb: folder IPC, binary export and portable saving
 ```
 
-The 26 unit checks cover project parsing, code preservation, exported file references, removal of internal IDs, escaping, Electron isolation settings, file validation, and dialog cancellation. The dependency-free browser smoke test requires Chromium (`CHROMIUM_PATH` can override its executable) and writes `test-results/workspace.png`.
+The 29 unit checks cover project parsing, code preservation, exported file references, removal of internal IDs, escaping, Electron isolation settings, file validation, and dialog cancellation. The dependency-free browser smoke test requires Chromium (`CHROMIUM_PATH` can override its executable) and writes `test-results/workspace.png`.
 
-Type checking, production bundling, all 26 unit checks, and the Chromium interaction smoke test pass. The browser test exercises insertion, property editing, source synchronization, undo/redo, responsive sizing, migration, page management, shared/local source isolation, import/export, and real sandboxed page navigation. The native Nix package is checked under Xvfb with its preload file bridge available and Node access disabled in the renderer. Folder tests cover SVG/binary round trips, path safety, symlink rejection, CSS rebasing and ZIP integrity; Chromium tests exercise an actual directory picker, nested page navigation, SVG rendering/selection, asset insertion, project reopening, and a downloaded ZIP.
+Type checking, production bundling, all 29 unit checks, and the Chromium interaction smoke test pass. The browser test exercises insertion, property editing, source synchronization, undo/redo, responsive sizing, migration, page management, shared/local source isolation, import/export, and real sandboxed page navigation. The native Nix package is checked under Xvfb with its preload file bridge available and Node access disabled in the renderer. Folder tests cover SVG/binary round trips, path safety, symlink rejection, CSS rebasing and ZIP integrity; Chromium tests exercise an actual directory picker, nested page navigation, SVG rendering/selection, asset insertion, project reopening, and a downloaded ZIP.
 
 ## Current scope
 

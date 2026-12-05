@@ -1,7 +1,7 @@
 import { safePath, checkPathConflicts, relativePath } from './paths.ts';
 import { mimeFor, embedCSS, embedHTML, type Assets } from './assets.ts';
 export interface Page { id: string; filename: string; title: string; html: string; css: string; js: string; bodyAttributes?: Record<string,string>; htmlAttributes?: Record<string,string> }
-export interface Project { version: 2; name: string; pages: Page[]; activePageId: string; css: string; js: string; assets?: Assets }
+export interface Project { version: 2; name: string; pages: Page[]; activePageId: string; css: string; js: string; assets?: Assets; files?: Record<string,string>; activeFile?: string }
 const legacyStarter = {
   version: 1, name: 'Untitled website',
   html: `<nav class="site-nav">
@@ -96,8 +96,13 @@ export function parseProject(raw: string): Project {
       assets[name]={mime:asset.mime,data:asset.data};
     }
   }
+  let files:Record<string,string>|undefined;
+  if(p.files!==undefined){
+    if(!p.files||typeof p.files!=='object'||Array.isArray(p.files)||Object.keys(p.files).length>1000||Object.entries(p.files).some(([name,value])=>!safePath(name)||typeof value!=='string'))throw new Error('Workspace file contents are invalid.');
+    files={...p.files};checkPathConflicts(Object.keys(files!));
+  }
   checkPathConflicts([...pages.map(page=>page.filename),...Object.keys(assets||{})]);
-  return { version: 2, name: p.name, css: p.css, js: p.js, pages, activePageId: ids.has(p.activePageId) ? p.activePageId : pages[0].id, ...(assets?{assets}:{}) };
+  return { version: 2, name: p.name, css: p.css, js: p.js, pages, activePageId: ids.has(p.activePageId) ? p.activePageId : pages[0].id, ...(assets?{assets}:{}),...(files?{files,activeFile:typeof p.activeFile==='string'?p.activeFile:pages[0].filename}:{}) };
 }
 export const starter: Project = parseProject(JSON.stringify(legacyStarter));
 export function escapeHTML(s: string) { return s.replace(/[&<>"']/g, c => ({'&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;'}[c]!)); }
@@ -112,6 +117,7 @@ export function exportFiles(p: Project): WebsiteFiles {
   // Validate filenames before they ever reach a filesystem operation.
   parseProject(JSON.stringify(p));
   const files: WebsiteFiles = {};
+  if(p.files){for(const [name,asset]of Object.entries(p.assets||{}))files[name]={encoding:'base64',data:asset.data};Object.assign(files,p.files);checkPathConflicts(Object.keys(files!));return files;}
   for(const [name,asset] of Object.entries(p.assets||{}))files[name]={encoding:'base64',data:asset.data};
   const sharedCSS=sharedAsset(p,'css'),sharedJS=sharedAsset(p,'js');
   for (const page of p.pages) {
@@ -120,7 +126,7 @@ export function exportFiles(p: Project): WebsiteFiles {
     if (page.js) files[pageAsset(page,'js',p)] = page.js;
   }
   files[sharedCSS] = p.css; files[sharedJS] = p.js;
-  checkPathConflicts(Object.keys(files));
+  checkPathConflicts(Object.keys(files!));
   return files;
 }
 export function standalone(p: Project, page = currentPage(p)) {

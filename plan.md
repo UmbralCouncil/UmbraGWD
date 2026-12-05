@@ -85,3 +85,14 @@ Native validation: the 0.3.0 Nix package builds. `test:desktop` passes folder se
 The pinned UmbraOS Nix package builds successfully; ARM64 evaluates as 0.3.0. Existing Studio/Terminal worktree edits matched published UmbraOS commit 94679fe exactly; they were preserved byte-for-byte while fast-forwarding before the new GWD pin.
 
 Handoff prepared for Codex thread 01a242d5-99c4-71b2-8868-88dfa639fc6f: continue the previously discussed local `/etc/umbra` update/rebuild using UmbraOS main commit `a47946dce9d6483477354dd3c3dc2f33aca22b94`. The GWD implementation is `49f799064bb811421e61630f7ee06ed3f948bed7`. Delivery is blocked by the other session’s active-writer lock; no local system switch was performed by this task.
+
+## Correct workspace semantics and Preview (0.4.0)
+
+The prior folder feature copied files into a portable project. The user's intended behavior is to open the directory itself as the workspace and save edits to its original files. The srcdoc Preview also breaks relative module imports and local fetch requests; earlier smoke tests missed these cases.
+
+- [x] Add a disk-backed workspace session, file explorer, original full-file HTML/CSS/JS editing, direct Save, reload and conflict checks.
+- [x] Keep original file paths and HTML head markup; visual edits update the original HTML file without generating replacement CSS/JS.
+- [x] Serve Preview over a local HTTP origin with unsaved-file overlays, working modules, root-relative assets and local fetch.
+- [ ] Verify real on-disk saves, external-change conflicts, modules/fetch and existing editing features before publishing/pinning.
+
+0.4.0 native regression passes: opening/saving leaves original HTML unchanged; ES modules and local JSON fetch execute; unsaved CSS appears in HTTP Preview without disk writes; Save updates original CSS/HTML paths, preserves head metadata/scripts, and rejects external conflicts.

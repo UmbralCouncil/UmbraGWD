@@ -39,7 +39,7 @@ async function readFolder(root) {
 function prepareExport(files) {
   if (!files || typeof files !== 'object' || Array.isArray(files)) throw new Error('Invalid export.');
   const names = Object.keys(files);
-  if (names.length < 3 || names.length > 1402 || !names.some(name => /\.html?$/i.test(name))) throw new Error('Invalid export.');
+  if (names.length < 1 || names.length > 1402 || !names.some(name => /\.html?$/i.test(name))) throw new Error('Invalid export.');
   const seen = new Set(); let bytes = 0;
   const output = names.map(name => {
     const key = name.toLowerCase(), ext = name.split('.').at(-1).toLowerCase(), value = files[name];

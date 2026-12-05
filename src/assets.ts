@@ -8,7 +8,7 @@ export const ignoredDirectory=(name:string)=>name.startsWith('.')||['node_module
 export const mimeFor=(name:string)=>{const extension=name.split('.').at(-1)!.toLowerCase();return Object.hasOwn(types,extension)?(types as Record<string,string>)[extension]:'';};
 export const isText=(name:string)=>/\.(?:html?|css|m?js|json|map|txt|xml|svg)$/i.test(name);
 export function encodeBytes(bytes:Uint8Array):string { let binary='';for(let i=0;i<bytes.length;i+=32768)binary+=String.fromCharCode(...bytes.subarray(i,i+32768));return btoa(binary); }
-export function decodeText(asset:Asset):string { return new TextDecoder().decode(Uint8Array.from(atob(asset.data),c=>c.charCodeAt(0))); }
+export function decodeText(asset:Asset):string { return new TextDecoder('utf-8',{ignoreBOM:true}).decode(Uint8Array.from(atob(asset.data),c=>c.charCodeAt(0))); }
 export function dataURL(asset:Asset):string { return `data:${asset.mime};base64,${asset.data}`; }
 export function rebaseCSS(css:string,fromFile:string,toFile:string):string {
   const rebase=(url:string)=>{const ref=resolvePath(url.trim(),fromFile);return ref?relativePath(toFile,ref.path)+ref.suffix:url;};

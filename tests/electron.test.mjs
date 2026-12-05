@@ -5,12 +5,13 @@ import { readFile } from 'node:fs/promises';
 import path from 'node:path';
 import { createRequire } from 'node:module';
 const folderTools=createRequire(import.meta.url)('../electron/folder.cjs');
+const workspaceTools=createRequire(import.meta.url)('../electron/workspace.cjs');
 async function harness() {
   const handlers=new Map(), writes=[], events=new Map();
   let options, popup;
   const electron={app:{whenReady:()=>Promise.resolve(),on(){}},BrowserWindow:class {constructor(o){options=o;this.webContents={on:(name,fn)=>events.set(name,fn),setWindowOpenHandler:fn=>popup=fn};}loadFile(){}loadURL(){}},ipcMain:{handle:(name,fn)=>handlers.set(name,fn)},dialog:{showOpenDialog:async()=>({canceled:false,filePaths:['/chosen']}),showSaveDialog:async()=>({canceled:false,filePath:'/chosen/website.umbra'}),showMessageBox:async()=>({response:1})}};
   const fs={access:async()=>{throw Object.assign(new Error('missing'),{code:'ENOENT'});},writeFile:async(...args)=>writes.push(args),stat:async()=>({size:1}),readFile:async()=>'{"version":1}'};
-  vm.runInNewContext(await readFile(new URL('../electron/main.cjs',import.meta.url),'utf8'),{require:name=>name==='electron'?electron:name==='node:fs/promises'?fs:name==='./folder.cjs'?{...folderTools,ensureExportPath:async(root,name)=>path.join(root,name),readFolder:async()=>({name:'website',files:[],skipped:0})}:path,Buffer,__dirname:'/app/electron',process:{argv:[]}});
+  vm.runInNewContext(await readFile(new URL('../electron/main.cjs',import.meta.url),'utf8'),{require:name=>name==='electron'?electron:name==='node:fs/promises'?fs:name==='./workspace.cjs'?workspaceTools:name==='./folder.cjs'?{...folderTools,ensureExportPath:async(root,name)=>path.join(root,name),readFolder:async()=>({name:'website',files:[],skipped:0})}:path,Buffer,__dirname:'/app/electron',process:{argv:[]}});
   await Promise.resolve();
   return {handlers,writes,options,popup,events,electron};
 }

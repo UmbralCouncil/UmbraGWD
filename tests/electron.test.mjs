@@ -3,12 +3,14 @@ import assert from 'node:assert/strict';
 import vm from 'node:vm';
 import { readFile } from 'node:fs/promises';
 import path from 'node:path';
+import { createRequire } from 'node:module';
+const folderTools=createRequire(import.meta.url)('../electron/folder.cjs');
 async function harness() {
   const handlers=new Map(), writes=[], events=new Map();
   let options, popup;
   const electron={app:{whenReady:()=>Promise.resolve(),on(){}},BrowserWindow:class {constructor(o){options=o;this.webContents={on:(name,fn)=>events.set(name,fn),setWindowOpenHandler:fn=>popup=fn};}loadFile(){}loadURL(){}},ipcMain:{handle:(name,fn)=>handlers.set(name,fn)},dialog:{showOpenDialog:async()=>({canceled:false,filePaths:['/chosen']}),showSaveDialog:async()=>({canceled:false,filePath:'/chosen/website.umbra'}),showMessageBox:async()=>({response:1})}};
-  const fs={access:async()=>{throw new Error('missing');},writeFile:async(...args)=>writes.push(args),stat:async()=>({size:1}),readFile:async()=>'{"version":1}'};
-  vm.runInNewContext(await readFile(new URL('../electron/main.cjs',import.meta.url),'utf8'),{require:name=>name==='electron'?electron:name==='node:fs/promises'?fs:path,Buffer,__dirname:'/app/electron',process:{argv:[]}});
+  const fs={access:async()=>{throw Object.assign(new Error('missing'),{code:'ENOENT'});},writeFile:async(...args)=>writes.push(args),stat:async()=>({size:1}),readFile:async()=>'{"version":1}'};
+  vm.runInNewContext(await readFile(new URL('../electron/main.cjs',import.meta.url),'utf8'),{require:name=>name==='electron'?electron:name==='node:fs/promises'?fs:name==='./folder.cjs'?{...folderTools,ensureExportPath:async(root,name)=>path.join(root,name),readFolder:async()=>({name:'website',files:[],skipped:0})}:path,Buffer,__dirname:'/app/electron',process:{argv:[]}});
   await Promise.resolve();
   return {handlers,writes,options,popup,events,electron};
 }
@@ -38,6 +40,10 @@ test('multipage desktop export writes all pages and their source files',async()=
 });
 test('desktop export rejects traversal, wrong extensions and case collisions',async()=>{
   const h=await harness(),fn=h.handlers.get('files:export'),base={'index.html':'home','styles.css':'css','script.js':'js'};
-  for(const name of ['../secret.html','/tmp/secret.js','folder/index.html','file.exe','INDEX.HTML']) await assert.rejects(()=>fn(null,{...base,[name]:'bad'}));
+  for(const name of ['../secret.html','/tmp/secret.js','nested/../../secret.html','file.exe','INDEX.HTML']) await assert.rejects(()=>fn(null,{...base,[name]:'bad'}));
   assert.equal(h.writes.length,0);
+});
+
+test('native folder picker cancellation leaves the current project alone',async()=>{
+  const h=await harness();h.electron.dialog.showOpenDialog=async()=>({canceled:true});assert.equal(await h.handlers.get('folder:import')(null),null);
 });

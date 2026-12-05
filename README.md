@@ -47,7 +47,7 @@ The initial workspace includes an editable sample studio website; use Create a n
 
 ## Pages and shared sources
 
-Open **Pages** in the left panel to create, switch, duplicate, rename, delete, or choose the home page. Each page has an HTML filename and title, plus its own HTML/CSS/JavaScript. Projects support up to 100 pages with flat filenames such as `about-us.html`.
+Open **Pages** in the left panel to create, switch, duplicate, rename, delete, or choose the home page. Each page has an HTML filename and title, plus its own HTML/CSS/JavaScript. Projects support up to 100 pages with relative paths such as `about-us.html` or `docs/getting-started.html`.
 
 In Code, choose **This page** or **Shared across pages** for CSS and JavaScript. HTML always belongs to the current page. Shared CSS loads before page CSS; shared JavaScript loads before page JavaScript. Switching pages preserves pending source edits. Page operations participate in undo/redo.
 
@@ -57,13 +57,23 @@ Saved projects now use format version 2. Existing version 1 projects and recover
 
 ## Import
 
-Click **Import** in the top toolbar. Select your `.html`/`.htm` pages together with their `.css` and `.js` files (use Ctrl/⌘ to select multiple files). All selected HTML pages become a new site, preserving their filenames and page titles. `index.html` is the home page if present; otherwise choose a page and use **Make home page**.
+Choose **Import → Import files** in the top toolbar. Select your `.html`/`.htm` pages together with their `.css` and `.js` files (use Ctrl/⌘ to select multiple files). All selected HTML pages become a new site, preserving their filenames and page titles. `index.html` is the home page if present; otherwise choose a page and use **Make home page**.
 
 Selected local stylesheets/scripts referenced by multiple pages become shared sources. Sources referenced by one page and inline styles/scripts remain local to that page. Unreferenced selected CSS/JS becomes shared. Missing local CSS/JS references are listed after import; re-import with those files selected to include them.
 
 Selecting only CSS/JavaScript replaces the corresponding shared source, preserving all pages and their local code. Select a single `.umbra` file to reopen an entire saved site. Imports can be undone and accept up to 10 MB total.
 
-Images, fonts, relative module imports, and other assets are not copied. Supply their URLs or keep them alongside the exported website. The editor imports the page body and consolidates styles/scripts; arbitrary head metadata and body attributes are outside the current project format.
+Import individual SVG/image/font files to add assets, or import a folder to include linked assets automatically. The editor consolidates linked classic styles/scripts into shared or page sources; arbitrary head metadata is outside the current format. Module files are retained for exported sites; Preview may require a served export for relative module imports or script-driven asset requests.
+
+### Import a folder
+
+Choose **Import → Import folder** and select a static site's root folder (or a framework app's built `dist` folder). Umbra recursively imports HTML pages, linked styles/scripts, SVGs, raster images, fonts, audio/video, PDFs and common static files. Nested paths are preserved, including pages with the same basename in different directories. A folder containing only assets adds them to the current site without replacing pages.
+
+SVGs work as image assets and inline markup. The **Assets** panel lists imported files; click or drag an image/SVG onto the canvas. Inline SVG shapes can be selected and styled through fill/stroke properties. Imported bytes are bundled in `.umbra` project files, so the source folder can be moved after import. HTML/body classes, styles and other attributes are preserved.
+
+CSS image/font URLs and CSS imports resolve against the stylesheet's original folder. Exports include original static assets and generated editor sources, choosing alternative source filenames when originals would collide. Hidden files/directories, dependency folders (`node_modules`, `__pycache__`), symlinks, and unsupported file types are skipped. The desktop scanner does not follow symlinks.
+
+Folder imports allow up to 1,000 supported files / 20 MB and 100 HTML pages. Expanded portable projects are limited to 64 MB; large projects may exceed browser recovery storage, so save a `.umbra` file. This imports static files; it does not run package managers, framework builds, or a backend.
 
 ## Export
 
@@ -78,9 +88,9 @@ about.html.css      # About page's CSS (only emitted if nonempty)
 about.html.js       # About page's JavaScript (only emitted if nonempty)
 ```
 
-All HTML pages load the shared sources. Page-specific source files use the HTML filename plus `.css`/`.js`, avoiding collisions between `.html` and `.htm` pages. Desktop mode asks for a destination folder and confirms replacement of existing files. Browser mode starts multiple downloads; allow them if prompted. Keep all exported files together. Exports leave unrelated and previously exported files in the folder; use a clean folder to avoid stale pages after renaming or deleting.
+All HTML pages load the shared sources. Page-specific source files use the HTML filename plus `.css`/`.js`, avoiding collisions between `.html` and `.htm` pages. Desktop mode asks for a destination folder, creates nested directories, and confirms replacement of existing files. Browser mode downloads one ZIP with the complete directory tree and binary assets. Extract it before opening or serving the site. Exports leave unrelated and previously exported files in the folder; use a clean folder to avoid stale pages after renaming or deleting.
 
-**Export → Current page as single HTML** embeds shared and local CSS/JavaScript for the current page only. Use the full-site export to include the pages it links to. Both options remove internal editor identifiers.
+**Export → Current page as single HTML** embeds shared/local CSS/JavaScript and local asset URLs for the current page only. Use the full-site export to include the pages it links to. Both options remove internal editor identifiers.
 
 ## Shortcuts
 
@@ -101,15 +111,16 @@ Source text inputs keep their native text-editing shortcuts. Toolbar undo/redo a
 npm test
 npm run build
 npm run test:browser
+npm run test:desktop  # Nix + Xvfb: folder IPC, binary export and portable saving
 ```
 
-The 18 unit checks cover project parsing, code preservation, exported file references, removal of internal IDs, escaping, Electron isolation settings, file validation, and dialog cancellation. The dependency-free browser smoke test requires Chromium (`CHROMIUM_PATH` can override its executable) and writes `test-results/workspace.png`.
+The 26 unit checks cover project parsing, code preservation, exported file references, removal of internal IDs, escaping, Electron isolation settings, file validation, and dialog cancellation. The dependency-free browser smoke test requires Chromium (`CHROMIUM_PATH` can override its executable) and writes `test-results/workspace.png`.
 
-Type checking, production bundling, all 18 unit checks, and the Chromium interaction smoke test pass. The browser test exercises insertion, property editing, source synchronization, undo/redo, responsive sizing, migration, page management, shared/local source isolation, import/export, and real sandboxed page navigation. The native Nix package also builds successfully and starts under Xvfb, rendering all eight element blocks with its preload file bridge available and Node access disabled in the renderer.
+Type checking, production bundling, all 26 unit checks, and the Chromium interaction smoke test pass. The browser test exercises insertion, property editing, source synchronization, undo/redo, responsive sizing, migration, page management, shared/local source isolation, import/export, and real sandboxed page navigation. The native Nix package is checked under Xvfb with its preload file bridge available and Node access disabled in the renderer. Folder tests cover SVG/binary round trips, path safety, symlink rejection, CSS rebasing and ZIP integrity; Chromium tests exercise an actual directory picker, nested page navigation, SVG rendering/selection, asset insertion, project reopening, and a downloaded ZIP.
 
 ## Current scope
 
-Up to 100 pages, each with an HTML body, stylesheet and script, plus shared CSS/JS per project. The source editor is a plain text editor with line numbers and tab indentation. CSS rules, media queries, and scripts are authored directly in Code; visual properties write inline style overrides. Relative images/assets must be supplied beside the exported website; external HTTPS image URLs and data URLs are supported in the canvas. Full HTML document/head editing, asset management, nested page directories, and installer packaging are future work. Preview supports ordinary anchor navigation between project pages; script-driven navigation and server routes need a separately served exported site.
+Up to 100 pages, each with an HTML body, stylesheet and script, plus shared CSS/JS per project. The source editor is a plain text editor with line numbers and tab indentation. CSS rules, media queries, and scripts are authored directly in Code; visual properties write inline style overrides. Imported SVG/images/fonts/static assets are bundled with the project and export; HTTPS image URLs and data URLs are also supported. Full HTML head editing, direct editing of retained asset-file contents, and installer packaging are future work. Preview supports ordinary anchor navigation between project pages; script-driven navigation and server routes need a separately served exported site.
 
 Design mode disables authored scripts and embedded frames. Preview uses an opaque-origin sandbox with scripts enabled and network API requests blocked; exports have no preview restrictions. The Electron renderer has Node integration disabled, context isolation enabled, and a sandboxed preload exposing only window controls and specific file dialogs.
 

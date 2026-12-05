@@ -1,5 +1,7 @@
-export interface Page { id: string; filename: string; title: string; html: string; css: string; js: string }
-export interface Project { version: 2; name: string; pages: Page[]; activePageId: string; css: string; js: string }
+import { safePath, checkPathConflicts, relativePath } from './paths.ts';
+import { mimeFor, embedCSS, embedHTML, type Assets } from './assets.ts';
+export interface Page { id: string; filename: string; title: string; html: string; css: string; js: string; bodyAttributes?: Record<string,string>; htmlAttributes?: Record<string,string> }
+export interface Project { version: 2; name: string; pages: Page[]; activePageId: string; css: string; js: string; assets?: Assets }
 const legacyStarter = {
   version: 1, name: 'Untitled website',
   html: `<nav class="site-nav">
@@ -53,10 +55,10 @@ export function createPage(filename: string, title = 'New page', html = '<main s
   return { id: crypto.randomUUID(), filename, title, html, css: '', js: '' };
 }
 export function currentPage(p: Project): Page { return p.pages.find(page => page.id === p.activePageId) || p.pages[0]; }
-export function validFilename(name: string) { return /^[a-zA-Z0-9][a-zA-Z0-9_-]*\.html?$/i.test(name) && name.length <= 100; }
+export function validFilename(name: string) { return safePath(name) && !/[#%]/.test(name) && /\.html?$/i.test(name); }
 export function validateFilename(p: Project, name: string, exceptId = '') {
-  if (!validFilename(name)) throw new Error('Use a filename like about.html (letters, numbers, hyphens or underscores).');
-  if (p.pages.some(page => page.id !== exceptId && page.filename.toLowerCase() === name.toLowerCase())) throw new Error('A page already uses that filename.');
+  if (!validFilename(name)) throw new Error('Use a relative HTML path like about.html or docs/about.html.');
+  checkPathConflicts([...p.pages.filter(page=>page.id!==exceptId).map(page=>page.filename),...Object.keys(p.assets||{}),name]);
 }
 export function nextFilename(p: Project, base = 'page') {
   let index = 1;
@@ -64,6 +66,7 @@ export function nextFilename(p: Project, base = 'page') {
   return `${base}-${index}.html`;
 }
 export function parseProject(raw: string): Project {
+  if(raw.length>64*1024*1024)throw new Error('Project exceeds 64 MB.');
   const p = JSON.parse(raw);
   const strings = (obj: Record<string, unknown>, keys: string[]) => obj && keys.every(k => typeof obj[k] === 'string');
   if (p?.version === 1 && strings(p, ['name', 'html', 'css', 'js'])) {
@@ -75,27 +78,52 @@ export function parseProject(raw: string): Project {
   const pages: Page[] = p.pages.map((page: Page) => {
     if (!strings(page as unknown as Record<string, unknown>, ['id','filename','title','html','css','js']) || !page.id || !validFilename(page.filename) || names.has(page.filename.toLowerCase()) || ids.has(page.id)) throw new Error('Project has invalid or duplicate pages.');
     names.add(page.filename.toLowerCase()); ids.add(page.id);
-    return { id: page.id, filename: page.filename, title: page.title, html: page.html, css: page.css, js: page.js };
+    const metadata: Pick<Page,'bodyAttributes'|'htmlAttributes'> = {};
+    for(const key of ['bodyAttributes','htmlAttributes'] as const)if(page[key]!==undefined){
+      const attrs=page[key];if(!attrs||typeof attrs!=='object'||Array.isArray(attrs)||Object.keys(attrs).length>100||Object.entries(attrs).some(([name,value])=>!/^[:a-zA-Z_][:a-zA-Z0-9_.-]*$/.test(name)||typeof value!=='string'))throw new Error('Page attributes are invalid.');
+      metadata[key]={...attrs};
+    }
+    return { id: page.id, filename: page.filename, title: page.title, html: page.html, css: page.css, js: page.js, ...metadata };
   });
-  return { version: 2, name: p.name, css: p.css, js: p.js, pages, activePageId: ids.has(p.activePageId) ? p.activePageId : pages[0].id };
+  let assets: Assets | undefined;
+  if(p.assets!==undefined){
+    if(!p.assets||typeof p.assets!=='object'||Array.isArray(p.assets)||Object.keys(p.assets).length>1000)throw new Error('Project has invalid assets.');
+    assets={};let bytes=0;
+    for(const [name,rawAsset] of Object.entries(p.assets)){
+      const asset=rawAsset as {mime:string;data:string};
+      if(!safePath(name)||!asset||typeof asset.data!=='string'||!mimeFor(name)||asset.mime!==mimeFor(name)||!/^(?:[A-Za-z0-9+/]{4})*(?:[A-Za-z0-9+/]{2}==|[A-Za-z0-9+/]{3}=)?$/.test(asset.data))throw new Error('Project has invalid assets.');
+      bytes+=asset.data.length*3/4;if(bytes>20*1024*1024)throw new Error('Project assets exceed 20 MB.');
+      assets[name]={mime:asset.mime,data:asset.data};
+    }
+  }
+  checkPathConflicts([...pages.map(page=>page.filename),...Object.keys(assets||{})]);
+  return { version: 2, name: p.name, css: p.css, js: p.js, pages, activePageId: ids.has(p.activePageId) ? p.activePageId : pages[0].id, ...(assets?{assets}:{}) };
 }
 export const starter: Project = parseProject(JSON.stringify(legacyStarter));
 export function escapeHTML(s: string) { return s.replace(/[&<>"']/g, c => ({'&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;'}[c]!)); }
+export function attributes(values: Record<string,string> = {}, design = false):string { return Object.entries(values).filter(([name])=>!design||!/^on/i.test(name)).map(([name,value])=>` ${name}="${escapeHTML(value)}"`).join(''); }
 export function cleanHTML(html: string) { return html.replace(/\sdata-ugid="[^"]*"/g, ''); }
-export function pageAsset(page: Page, extension: string) { return `${page.filename}.${extension}`; }
-export function exportFiles(p: Project): Record<string,string> {
+function availablePath(p: Project, name: string): boolean { const names=[...p.pages.map(page=>page.filename),...Object.keys(p.assets||{})].map(path=>path.toLowerCase());const lower=name.toLowerCase();return !names.some(path=>path===lower||path.startsWith(lower+'/')||lower.startsWith(path+'/')); }
+export function sharedAsset(p: Project, extension: string) { let name=extension==='css'?'styles.css':'script.js',i=0;while(!availablePath(p,name))name=`umbra-shared-${++i}.${extension}`;return name; }
+export function pageAsset(page: Page, extension: string, p?: Project) { let name=`${page.filename}.${extension}`,i=0;while(p&&!availablePath(p,name))name=`${page.filename}.umbra-${++i}.${extension}`;return name; }
+export type ExportValue = string | { encoding:'base64'; data:string };
+export type WebsiteFiles = Record<string,ExportValue>;
+export function exportFiles(p: Project): WebsiteFiles {
   // Validate filenames before they ever reach a filesystem operation.
   parseProject(JSON.stringify(p));
-  const files: Record<string,string> = {};
+  const files: WebsiteFiles = {};
+  for(const [name,asset] of Object.entries(p.assets||{}))files[name]={encoding:'base64',data:asset.data};
+  const sharedCSS=sharedAsset(p,'css'),sharedJS=sharedAsset(p,'js');
   for (const page of p.pages) {
-    files[page.filename] = `<!doctype html>\n<html lang="en">\n<head>\n<meta charset="UTF-8">\n<meta name="viewport" content="width=device-width, initial-scale=1">\n<title>${escapeHTML(page.title)}</title>\n<link rel="stylesheet" href="styles.css">${page.css ? `\n<link rel="stylesheet" href="${pageAsset(page,'css')}">` : ''}\n<script src="script.js" defer></script>${page.js ? `\n<script src="${pageAsset(page,'js')}" defer></script>` : ''}\n</head>\n<body>\n${cleanHTML(page.html)}\n</body>\n</html>`;
-    if (page.css) files[pageAsset(page,'css')] = page.css;
-    if (page.js) files[pageAsset(page,'js')] = page.js;
+    files[page.filename] = `<!doctype html>\n<html${attributes({lang:'en',...page.htmlAttributes})}>\n<head>\n<meta charset="UTF-8">\n<meta name="viewport" content="width=device-width, initial-scale=1">\n<title>${escapeHTML(page.title)}</title>\n<link rel="stylesheet" href="${relativePath(page.filename,sharedCSS)}">${page.css ? `\n<link rel="stylesheet" href="${relativePath(page.filename,pageAsset(page,'css',p))}">` : ''}\n<script src="${relativePath(page.filename,sharedJS)}" defer></script>${page.js ? `\n<script src="${relativePath(page.filename,pageAsset(page,'js',p))}" defer></script>` : ''}\n</head>\n<body${attributes(page.bodyAttributes)}>\n${cleanHTML(page.html)}\n</body>\n</html>`;
+    if (page.css) files[pageAsset(page,'css',p)] = page.css;
+    if (page.js) files[pageAsset(page,'js',p)] = page.js;
   }
-  files['styles.css'] = p.css; files['script.js'] = p.js;
+  files[sharedCSS] = p.css; files[sharedJS] = p.js;
+  checkPathConflicts(Object.keys(files));
   return files;
 }
 export function standalone(p: Project, page = currentPage(p)) {
-  const css = `${p.css}\n${page.css}`, js = `${p.js}\n;\n${page.js}`;
-  return `<!doctype html>\n<html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${escapeHTML(page.title)}</title><style>${css.replace(/<\/style/gi, '<\\/style')}</style></head><body>${cleanHTML(page.html)}<script>${js.replace(/<\/script/gi, '<\\/script')}</script></body></html>`;
+  const css = `${embedCSS(p.css,sharedAsset(p,'css'),p.assets||{})}\n${embedCSS(page.css,page.filename,p.assets||{})}`, js = `${p.js}\n;\n${page.js}`;
+  return `<!doctype html>\n<html${attributes({lang:'en',...page.htmlAttributes})}><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${escapeHTML(page.title)}</title><style>${css.replace(/<\/style/gi, '<\\/style')}</style></head><body${attributes(page.bodyAttributes?{...page.bodyAttributes,...(page.bodyAttributes.style?{style:embedCSS(page.bodyAttributes.style,page.filename,p.assets||{})}:{})}:{})}>${embedHTML(cleanHTML(page.html),page.filename,p.assets)}<script>${js.replace(/<\/script/gi, '<\\/script')}</script></body></html>`;
 }

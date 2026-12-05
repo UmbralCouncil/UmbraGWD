@@ -25,8 +25,8 @@ test('missing active page falls back to first page',()=>{
   const p=parseProject(JSON.stringify({...starter,activePageId:'missing'}));assert.equal(p.activePageId,p.pages[0].id);
 });
 test('filename validation and generation prevent collisions',()=>{
-  const p=fresh();for(const name of ['../index.html','/index.html','styles.css','bad name.html','con.html/hi','INDEX.HTML'])assert.throws(()=>validateFilename(p,name));
-  validateFilename(p,'about-us.html');p.pages.push(createPage('page-1.html'));assert.equal(nextFilename(p),'page-2.html');
+  const p=fresh();for(const name of ['../index.html','/index.html','styles.css','con.html/hi','INDEX.HTML'])assert.throws(()=>validateFilename(p,name));
+  validateFilename(p,'about-us.html');validateFilename(p,'docs/about us.html');p.pages.push(createPage('page-1.html'));assert.equal(nextFilename(p),'page-2.html');
 });
 test('default export links shared CSS and deferred JavaScript', () => {
   const files=exportFiles(starter);assert.deepEqual(Object.keys(files),['index.html','styles.css','script.js']);assert.match(files['index.html'],/<link rel="stylesheet" href="styles.css">/);assert.match(files['index.html'],/<script src="script.js" defer><\/script>/);assert.equal(files['styles.css'],starter.css);assert.equal(files['script.js'],starter.js);

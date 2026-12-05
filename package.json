@@ -1,6 +1,6 @@
 {
   "name": "umbra-gwd",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "private": true,
   "description": "Umbra Graphical Web Designer",
   "main": "electron/main.cjs",
@@ -10,7 +10,8 @@
     "build": "tsc --noEmit && vite build",
     "start": "node electron/launch.cjs",
     "test": "node --test --test-isolation=none tests/*.test.mjs",
-    "test:browser": "node tests/browser.mjs"
+    "test:browser": "node tests/browser.mjs",
+    "test:desktop": "node tests/native.mjs"
   },
   "devDependencies": {
     "concurrently": "^9.2.0",

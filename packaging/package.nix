@@ -1,7 +1,7 @@
 { lib, stdenvNoCC, electron, makeWrapper, copyDesktopItems, makeDesktopItem }:
 stdenvNoCC.mkDerivation {
   pname = "umbra-gwd";
-  version = "0.2.0";
+  version = "0.3.0";
   src = lib.cleanSourceWith {
     src = ../.;
     filter = path: type: let name = baseNameOf path; in
@@ -21,7 +21,7 @@ stdenvNoCC.mkDerivation {
   installPhase = ''
     runHook preInstall
     mkdir -p $out/lib/umbra-gwd $out/bin $out/share/icons/hicolor/scalable/apps
-    cp -r dist electron package.json $out/lib/umbra-gwd/
+    cp -r dist electron shared package.json $out/lib/umbra-gwd/
     cp assets/logo.svg $out/share/icons/hicolor/scalable/apps/umbra-gwd.svg
     makeWrapper ${electron}/bin/electron $out/bin/umbra-gwd \
       --add-flags "$out/lib/umbra-gwd" \

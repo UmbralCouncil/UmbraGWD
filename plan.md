@@ -67,3 +67,16 @@ Import validation: all 10 unit checks, extended Chromium smoke test, Nix package
 Multipage validation: 18 unit checks and the expanded Chromium interaction suite pass. The native Nix 0.2.0 package builds and starts under Xvfb; a second page can be created and persisted as format version 2. Renderer Node access remains disabled.
 
 UmbraOS builds the pinned 0.2.0 package successfully; the ARM64 package evaluates as 0.2.0.
+
+## Folder import and assets (0.3.0)
+
+- [x] Add Import → Folder using a native desktop folder picker and browser directory picker.
+- [x] Preserve nested page paths and SVG/image/font/static asset bytes in portable projects and exports.
+- [x] Resolve CSS URLs relative to their original source files; render local images/SVG/fonts in Design and Preview.
+- [x] Support nested export folders on desktop and a single ZIP in browsers; reject traversal, symlinks, and conflicting paths.
+- [x] Test folder scanning, nested page navigation, SVG editing/rendering, binary round trips, missing references, and export.
+- [ ] Publish, advance the UmbraOS pin, and tell the other Codex instance to continue with the local update.
+
+Folder validation: all 26 unit checks and the expanded Chromium suite pass, including an actual directory selection, nested SVG/CSS rendering, inline SVG properties, image insertion, binary project/export round trips, cross-directory page rename, and an actual ZIP download. Asset-only folders are supported.
+
+Native validation: the 0.3.0 Nix package builds. `test:desktop` passes folder selection via Electron IPC, nested SVG byte-preserving export, portable project saving, and renderer Node isolation under Xvfb. Native dialog results are fixed to a temporary test folder in this automated test.

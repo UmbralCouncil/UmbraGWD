@@ -75,8 +75,13 @@ UmbraOS builds the pinned 0.2.0 package successfully; the ARM64 package evaluate
 - [x] Resolve CSS URLs relative to their original source files; render local images/SVG/fonts in Design and Preview.
 - [x] Support nested export folders on desktop and a single ZIP in browsers; reject traversal, symlinks, and conflicting paths.
 - [x] Test folder scanning, nested page navigation, SVG editing/rendering, binary round trips, missing references, and export.
-- [ ] Publish, advance the UmbraOS pin, and tell the other Codex instance to continue with the local update.
+- [x] Publish 0.3.0 (implementation `49f799064bb811421e61630f7ee06ed3f948bed7`) and advance the UmbraOS pin (`a47946d`).
+- [ ] Deliver the requested handoff to the other Codex instance; the app tool currently rejects delivery because that thread has an active writer.
 
 Folder validation: all 26 unit checks and the expanded Chromium suite pass, including an actual directory selection, nested SVG/CSS rendering, inline SVG properties, image insertion, binary project/export round trips, cross-directory page rename, and an actual ZIP download. Asset-only folders are supported.
 
 Native validation: the 0.3.0 Nix package builds. `test:desktop` passes folder selection via Electron IPC, nested SVG byte-preserving export, portable project saving, and renderer Node isolation under Xvfb. Native dialog results are fixed to a temporary test folder in this automated test.
+
+The pinned UmbraOS Nix package builds successfully; ARM64 evaluates as 0.3.0. Existing Studio/Terminal worktree edits matched published UmbraOS commit 94679fe exactly; they were preserved byte-for-byte while fast-forwarding before the new GWD pin.
+
+Handoff prepared for Codex thread 01a242d5-99c4-71b2-8868-88dfa639fc6f: continue the previously discussed local `/etc/umbra` update/rebuild using UmbraOS main commit `a47946dce9d6483477354dd3c3dc2f33aca22b94`. The GWD implementation is `49f799064bb811421e61630f7ee06ed3f948bed7`. Delivery is blocked by the other session’s active-writer lock; no local system switch was performed by this task.

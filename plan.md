@@ -62,6 +62,8 @@ Import validation: all 10 unit checks, extended Chromium smoke test, Nix package
 - [x] Enable page-link navigation in sandboxed Preview and update internal links after filename changes.
 - [x] Import multiple HTML pages with shared/local sources; export all pages and assets with safe filenames.
 - [x] Verify migration, page isolation, persistence, navigation, imports, export and native file validation.
-- [ ] Publish 0.2.0 and advance the UmbraOS pin.
+- [x] Publish 0.2.0 and advance the UmbraOS pin to implementation revision `714c5b2c2966382fa795e7af74526131e65c6135`.
 
 Multipage validation: 18 unit checks and the expanded Chromium interaction suite pass. The native Nix 0.2.0 package builds and starts under Xvfb; a second page can be created and persisted as format version 2. Renderer Node access remains disabled.
+
+UmbraOS builds the pinned 0.2.0 package successfully; the ARM64 package evaluates as 0.2.0.

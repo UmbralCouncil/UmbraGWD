@@ -45,27 +45,42 @@ npm start
 
 The initial workspace includes an editable sample studio website; use Create a new project to begin with a blank layout.
 
+## Pages and shared sources
+
+Open **Pages** in the left panel to create, switch, duplicate, rename, delete, or choose the home page. Each page has an HTML filename and title, plus its own HTML/CSS/JavaScript. Projects support up to 100 pages with flat filenames such as `about-us.html`.
+
+In Code, choose **This page** or **Shared across pages** for CSS and JavaScript. HTML always belongs to the current page. Shared CSS loads before page CSS; shared JavaScript loads before page JavaScript. Switching pages preserves pending source edits. Page operations participate in undo/redo.
+
+Link to another page using its filename (`about.html`, or `about.html#team`). The link URL field suggests your pages, and Preview follows ordinary internal page links inside the sandbox. Renaming a page updates its internal anchor links throughout the project. **Make home page** assigns `index.html`, swapping filenames and updating links if another home page exists. Move the home role before renaming `index.html`. Deleting a non-home page may leave links that need manual updates; deleting the home page promotes another page. The final page cannot be deleted.
+
+Saved projects now use format version 2. Existing version 1 projects and recovery data migrate automatically, keeping their HTML and treating the original CSS/JS as shared sources.
+
 ## Import
 
-Click **Import** in the top toolbar. Select one `.html`/`.htm` page together with its `.css` and `.js` files (use Ctrl/⌘ to select multiple files). Inline styles/scripts and selected local stylesheet/script references are brought into the editor. The HTML title becomes the project name. Missing local CSS/JS references are listed after import; re-import with those files selected to include them.
+Click **Import** in the top toolbar. Select your `.html`/`.htm` pages together with their `.css` and `.js` files (use Ctrl/⌘ to select multiple files). All selected HTML pages become a new site, preserving their filenames and page titles. `index.html` is the home page if present; otherwise choose a page and use **Make home page**.
 
-Selecting only CSS or JavaScript replaces that source tab while keeping the page and the other source tab. Select a single `.umbra` file to reopen a saved project. Every successful import can be undone. Imports accept up to 10 MB total and one HTML page at a time.
+Selected local stylesheets/scripts referenced by multiple pages become shared sources. Sources referenced by one page and inline styles/scripts remain local to that page. Unreferenced selected CSS/JS becomes shared. Missing local CSS/JS references are listed after import; re-import with those files selected to include them.
+
+Selecting only CSS/JavaScript replaces the corresponding shared source, preserving all pages and their local code. Select a single `.umbra` file to reopen an entire saved site. Imports can be undone and accept up to 10 MB total.
 
 Images, fonts, relative module imports, and other assets are not copied. Supply their URLs or keep them alongside the exported website. The editor imports the page body and consolidates styles/scripts; arbitrary head metadata and body attributes are outside the current project format.
 
 ## Export
 
-**Export → HTML, CSS & JavaScript** produces:
+**Export → HTML, CSS & JavaScript** exports the entire site:
 
 ```text
-index.html    # Links styles.css and loads script.js with defer
-styles.css    # Your stylesheet
-script.js     # Your JavaScript
+index.html          # Home page, links shared and local source files
+about.html          # Another page with its own title and markup
+styles.css          # Shared stylesheet
+script.js           # Shared JavaScript
+about.html.css      # About page's CSS (only emitted if nonempty)
+about.html.js       # About page's JavaScript (only emitted if nonempty)
 ```
 
-Desktop mode asks for a destination folder and confirms replacement of existing files. Browser mode starts three downloads; allow multiple downloads if the browser asks. Keep the three files in the same directory.
+All HTML pages load the shared sources. Page-specific source files use the HTML filename plus `.css`/`.js`, avoiding collisions between `.html` and `.htm` pages. Desktop mode asks for a destination folder and confirms replacement of existing files. Browser mode starts multiple downloads; allow them if prompted. Keep all exported files together. Exports leave unrelated and previously exported files in the folder; use a clean folder to avoid stale pages after renaming or deleting.
 
-**Export → Single HTML file** embeds your CSS and JavaScript in one HTML document. Both options remove the designer's internal element identifiers.
+**Export → Current page as single HTML** embeds shared and local CSS/JavaScript for the current page only. Use the full-site export to include the pages it links to. Both options remove internal editor identifiers.
 
 ## Shortcuts
 
@@ -88,13 +103,13 @@ npm run build
 npm run test:browser
 ```
 
-The 10 unit checks cover project parsing, code preservation, exported file references, removal of internal IDs, escaping, Electron isolation settings, file validation, and dialog cancellation. The dependency-free browser smoke test requires Chromium (`CHROMIUM_PATH` can override its executable) and writes `test-results/workspace.png`.
+The 18 unit checks cover project parsing, code preservation, exported file references, removal of internal IDs, escaping, Electron isolation settings, file validation, and dialog cancellation. The dependency-free browser smoke test requires Chromium (`CHROMIUM_PATH` can override its executable) and writes `test-results/workspace.png`.
 
-Type checking, production bundling, all 10 unit checks, and the Chromium interaction smoke test pass. The browser test exercises insertion, property editing, source synchronization, undo/redo, responsive sizing, and three-file export. The native Nix package also builds successfully and starts under Xvfb, rendering all eight element blocks with its preload file bridge available and Node access disabled in the renderer.
+Type checking, production bundling, all 18 unit checks, and the Chromium interaction smoke test pass. The browser test exercises insertion, property editing, source synchronization, undo/redo, responsive sizing, migration, page management, shared/local source isolation, import/export, and real sandboxed page navigation. The native Nix package also builds successfully and starts under Xvfb, rendering all eight element blocks with its preload file bridge available and Node access disabled in the renderer.
 
 ## Current scope
 
-One HTML body, stylesheet, and script per project. The source editor is a plain text editor with line numbers and tab indentation. CSS rules, media queries, and scripts are authored directly in Code; visual properties write inline style overrides. Relative images/assets must be supplied beside the exported website; external HTTPS image URLs and data URLs are supported in the canvas. Full HTML document/head editing, asset management, multiple pages, and installer packaging are future work.
+Up to 100 pages, each with an HTML body, stylesheet and script, plus shared CSS/JS per project. The source editor is a plain text editor with line numbers and tab indentation. CSS rules, media queries, and scripts are authored directly in Code; visual properties write inline style overrides. Relative images/assets must be supplied beside the exported website; external HTTPS image URLs and data URLs are supported in the canvas. Full HTML document/head editing, asset management, nested page directories, and installer packaging are future work. Preview supports ordinary anchor navigation between project pages; script-driven navigation and server routes need a separately served exported site.
 
 Design mode disables authored scripts and embedded frames. Preview uses an opaque-origin sandbox with scripts enabled and network API requests blocked; exports have no preview restrictions. The Electron renderer has Node integration disabled, context isolation enabled, and a sandboxed preload exposing only window controls and specific file dialogs.
 

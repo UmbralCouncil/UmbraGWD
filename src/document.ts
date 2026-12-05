@@ -1,5 +1,6 @@
-export interface Project { version: 1; name: string; html: string; css: string; js: string }
-export const starter: Project = {
+export interface Page { id: string; filename: string; title: string; html: string; css: string; js: string }
+export interface Project { version: 2; name: string; pages: Page[]; activePageId: string; css: string; js: string }
+const legacyStarter = {
   version: 1, name: 'Untitled website',
   html: `<nav class="site-nav">
   <a class="wordmark" href="#">◈ forma<span>®</span></a>
@@ -48,20 +49,53 @@ h1 em { font-family: Georgia, serif; font-weight: normal; color: #76844c; }
 `.replace("@import url('');\n", ''),
   js: `// Your website's JavaScript. Runs in Preview and in exported files.\nconsole.log('Made with Umbra GWD');\n`
 };
+export function createPage(filename: string, title = 'New page', html = '<main style="padding:48px"><h1>Your next big idea.</h1><p>Make this page yours.</p></main>'): Page {
+  return { id: crypto.randomUUID(), filename, title, html, css: '', js: '' };
+}
+export function currentPage(p: Project): Page { return p.pages.find(page => page.id === p.activePageId) || p.pages[0]; }
+export function validFilename(name: string) { return /^[a-zA-Z0-9][a-zA-Z0-9_-]*\.html?$/i.test(name) && name.length <= 100; }
+export function validateFilename(p: Project, name: string, exceptId = '') {
+  if (!validFilename(name)) throw new Error('Use a filename like about.html (letters, numbers, hyphens or underscores).');
+  if (p.pages.some(page => page.id !== exceptId && page.filename.toLowerCase() === name.toLowerCase())) throw new Error('A page already uses that filename.');
+}
+export function nextFilename(p: Project, base = 'page') {
+  let index = 1;
+  while (p.pages.some(page => page.filename.toLowerCase() === `${base}-${index}.html`.toLowerCase())) index++;
+  return `${base}-${index}.html`;
+}
 export function parseProject(raw: string): Project {
   const p = JSON.parse(raw);
-  if (p.version !== 1 || !['name', 'html', 'css', 'js'].every(k => typeof p[k] === 'string')) throw new Error('This is not a valid Umbra project.');
-  return {version: 1, name: p.name, html: p.html, css: p.css, js: p.js};
+  const strings = (obj: Record<string, unknown>, keys: string[]) => obj && keys.every(k => typeof obj[k] === 'string');
+  if (p?.version === 1 && strings(p, ['name', 'html', 'css', 'js'])) {
+    const page = createPage('index.html', p.name, p.html);
+    return { version: 2, name: p.name, pages: [page], activePageId: page.id, css: p.css, js: p.js };
+  }
+  if (p?.version !== 2 || !strings(p, ['name', 'css', 'js', 'activePageId']) || !Array.isArray(p.pages) || !p.pages.length || p.pages.length > 100) throw new Error('This is not a valid Umbra project (1–100 pages).');
+  const names = new Set(), ids = new Set();
+  const pages: Page[] = p.pages.map((page: Page) => {
+    if (!strings(page as unknown as Record<string, unknown>, ['id','filename','title','html','css','js']) || !page.id || !validFilename(page.filename) || names.has(page.filename.toLowerCase()) || ids.has(page.id)) throw new Error('Project has invalid or duplicate pages.');
+    names.add(page.filename.toLowerCase()); ids.add(page.id);
+    return { id: page.id, filename: page.filename, title: page.title, html: page.html, css: page.css, js: page.js };
+  });
+  return { version: 2, name: p.name, css: p.css, js: p.js, pages, activePageId: ids.has(p.activePageId) ? p.activePageId : pages[0].id };
 }
+export const starter: Project = parseProject(JSON.stringify(legacyStarter));
 export function escapeHTML(s: string) { return s.replace(/[&<>"']/g, c => ({'&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;'}[c]!)); }
 export function cleanHTML(html: string) { return html.replace(/\sdata-ugid="[^"]*"/g, ''); }
-export function exportFiles(p: Project) {
-  return {
-    'index.html': `<!doctype html>\n<html lang="en">\n<head>\n<meta charset="UTF-8">\n<meta name="viewport" content="width=device-width, initial-scale=1">\n<title>${escapeHTML(p.name)}</title>\n<link rel="stylesheet" href="styles.css">\n<script src="script.js" defer></script>\n</head>\n<body>\n${cleanHTML(p.html)}\n</body>\n</html>`,
-    'styles.css': p.css,
-    'script.js': p.js
-  };
+export function pageAsset(page: Page, extension: string) { return `${page.filename}.${extension}`; }
+export function exportFiles(p: Project): Record<string,string> {
+  // Validate filenames before they ever reach a filesystem operation.
+  parseProject(JSON.stringify(p));
+  const files: Record<string,string> = {};
+  for (const page of p.pages) {
+    files[page.filename] = `<!doctype html>\n<html lang="en">\n<head>\n<meta charset="UTF-8">\n<meta name="viewport" content="width=device-width, initial-scale=1">\n<title>${escapeHTML(page.title)}</title>\n<link rel="stylesheet" href="styles.css">${page.css ? `\n<link rel="stylesheet" href="${pageAsset(page,'css')}">` : ''}\n<script src="script.js" defer></script>${page.js ? `\n<script src="${pageAsset(page,'js')}" defer></script>` : ''}\n</head>\n<body>\n${cleanHTML(page.html)}\n</body>\n</html>`;
+    if (page.css) files[pageAsset(page,'css')] = page.css;
+    if (page.js) files[pageAsset(page,'js')] = page.js;
+  }
+  files['styles.css'] = p.css; files['script.js'] = p.js;
+  return files;
 }
-export function standalone(p: Project) {
-  return `<!doctype html>\n<html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${escapeHTML(p.name)}</title><style>${p.css.replace(/<\/style/gi, '<\\/style')}</style></head><body>${cleanHTML(p.html)}<script>${p.js.replace(/<\/script/gi, '<\\/script')}</script></body></html>`;
+export function standalone(p: Project, page = currentPage(p)) {
+  const css = `${p.css}\n${page.css}`, js = `${p.js}\n;\n${page.js}`;
+  return `<!doctype html>\n<html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${escapeHTML(page.title)}</title><style>${css.replace(/<\/style/gi, '<\\/style')}</style></head><body>${cleanHTML(page.html)}<script>${js.replace(/<\/script/gi, '<\\/script')}</script></body></html>`;
 }

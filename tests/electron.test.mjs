@@ -8,7 +8,7 @@ async function harness() {
   let options, popup;
   const electron={app:{whenReady:()=>Promise.resolve(),on(){}},BrowserWindow:class {constructor(o){options=o;this.webContents={on:(name,fn)=>events.set(name,fn),setWindowOpenHandler:fn=>popup=fn};}loadFile(){}loadURL(){}},ipcMain:{handle:(name,fn)=>handlers.set(name,fn)},dialog:{showOpenDialog:async()=>({canceled:false,filePaths:['/chosen']}),showSaveDialog:async()=>({canceled:false,filePath:'/chosen/website.umbra'}),showMessageBox:async()=>({response:1})}};
   const fs={access:async()=>{throw new Error('missing');},writeFile:async(...args)=>writes.push(args),stat:async()=>({size:1}),readFile:async()=>'{"version":1}'};
-  vm.runInNewContext(await readFile(new URL('../electron/main.cjs',import.meta.url),'utf8'),{require:name=>name==='electron'?electron:name==='node:fs/promises'?fs:path,__dirname:'/app/electron',process:{argv:[]}});
+  vm.runInNewContext(await readFile(new URL('../electron/main.cjs',import.meta.url),'utf8'),{require:name=>name==='electron'?electron:name==='node:fs/promises'?fs:path,Buffer,__dirname:'/app/electron',process:{argv:[]}});
   await Promise.resolve();
   return {handlers,writes,options,popup,events,electron};
 }
@@ -30,4 +30,14 @@ test('save rejects unsupported content and handles cancellation', async()=>{
 });
 test('export cancellation does not write files', async()=>{
   const h=await harness();h.electron.dialog.showOpenDialog=async()=>({canceled:true});assert.equal(await h.handlers.get('files:export')(null,{'index.html':'html','styles.css':'css','script.js':'js'}),false);assert.equal(h.writes.length,0);
+});
+
+test('multipage desktop export writes all pages and their source files',async()=>{
+  const h=await harness();const files={'index.html':'home','about.html':'about','styles.css':'shared CSS','script.js':'shared JS','about.html.css':'local CSS','about.html.js':'local JS'};
+  assert.equal(await h.handlers.get('files:export')(null,files),true);assert.equal(h.writes.length,6);
+});
+test('desktop export rejects traversal, wrong extensions and case collisions',async()=>{
+  const h=await harness(),fn=h.handlers.get('files:export'),base={'index.html':'home','styles.css':'css','script.js':'js'};
+  for(const name of ['../secret.html','/tmp/secret.js','folder/index.html','file.exe','INDEX.HTML']) await assert.rejects(()=>fn(null,{...base,[name]:'bad'}));
+  assert.equal(h.writes.length,0);
 });

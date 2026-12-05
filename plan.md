@@ -54,3 +54,14 @@ Exercise insertion, canvas selection, inspector edits, source synchronization, u
 - [x] Publish 0.1.1 (implementation `03e0c39`) and advance the UmbraOS revision pin after native package validation.
 
 Import validation: all 10 unit checks, extended Chromium smoke test, Nix package build, and native Electron startup with the Import button pass. UmbraOS builds the same 0.1.1 package from the pinned GitHub revision.
+
+## Multipage (0.2.0)
+
+- [x] Introduce version 2 projects with pages, shared sources, page sources, and automatic v1 migration.
+- [x] Add Pages panel: create, switch, duplicate, rename, set homepage, delete; preserve pending source edits and undo.
+- [x] Enable page-link navigation in sandboxed Preview and update internal links after filename changes.
+- [x] Import multiple HTML pages with shared/local sources; export all pages and assets with safe filenames.
+- [x] Verify migration, page isolation, persistence, navigation, imports, export and native file validation.
+- [ ] Publish 0.2.0 and advance the UmbraOS pin.
+
+Multipage validation: 18 unit checks and the expanded Chromium interaction suite pass. The native Nix 0.2.0 package builds and starts under Xvfb; a second page can be created and persisted as format version 2. Renderer Node access remains disabled.

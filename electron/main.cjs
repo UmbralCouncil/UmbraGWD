@@ -25,8 +25,10 @@ app.whenReady().then(() => {
     return fs.readFile(result.filePaths[0], 'utf8');
   });
   ipcMain.handle('files:export', async (_event, files) => {
-    const expected = ['index.html', 'styles.css', 'script.js'];
-    if (!files || Object.keys(files).length !== 3 || expected.some(name => typeof files[name] !== 'string' || files[name].length > 20 * 1024 * 1024)) throw new Error('Invalid export.');
+    if (!files || typeof files !== 'object' || Array.isArray(files)) throw new Error('Invalid export.');
+    const expected = Object.keys(files);
+    // Flat filenames prevent traversal, absolute paths, and unintended file types.
+    if (expected.length < 3 || expected.length > 302 || !expected.some(name => /^[a-z0-9][a-z0-9_-]*\.html?$/i.test(name)) || !expected.includes('styles.css') || !expected.includes('script.js') || new Set(expected.map(name => name.toLowerCase())).size !== expected.length || expected.some(name => !/^[a-z0-9][a-z0-9_-]*(?:\.html?)?\.(?:html?|css|js)$/i.test(name) || typeof files[name] !== 'string') || expected.reduce((size, name) => size + Buffer.byteLength(files[name], 'utf8'), 0) > 20 * 1024 * 1024) throw new Error('Invalid export.');
     const result = await dialog.showOpenDialog(win, { title: 'Choose a folder for HTML, CSS and JavaScript', properties: ['openDirectory', 'createDirectory'] });
     if (result.canceled) return false;
     const folder = result.filePaths[0];

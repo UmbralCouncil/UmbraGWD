@@ -82,7 +82,7 @@ npm run test:browser
 
 The 10 unit checks cover project parsing, code preservation, exported file references, removal of internal IDs, escaping, Electron isolation settings, file validation, and dialog cancellation. The dependency-free browser smoke test requires Chromium (`CHROMIUM_PATH` can override its executable) and writes `test-results/workspace.png`.
 
-Type checking, production bundling, all 10 unit checks, and the Chromium interaction smoke test pass. The browser test exercises insertion, property editing, source synchronization, undo/redo, responsive sizing, and three-file export. The native Nix package also builds successfully.
+Type checking, production bundling, all 10 unit checks, and the Chromium interaction smoke test pass. The browser test exercises insertion, property editing, source synchronization, undo/redo, responsive sizing, and three-file export. The native Nix package also builds successfully and starts under Xvfb, rendering all eight element blocks with its preload file bridge available and Node access disabled in the renderer.
 
 ## Current scope
 

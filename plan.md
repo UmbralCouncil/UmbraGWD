@@ -32,11 +32,14 @@ Exercise insertion, canvas selection, inspector edits, source synchronization, u
 - [x] Fix NixOS launch by explicitly setting the native Electron path in both Nix shell definitions; avoid dependence on `which`.
 - [x] Add a vector logo and use it in the application title bar.
 - [x] Add a flake development shell (`nix develop`).
-- [ ] Publish using gh to `UmbralCouncil/UmbraGWD` (repository created).
-- [ ] Pin the published revision in UmbraOS and validate the installed package.
+- [x] Publish using gh to `UmbralCouncil/UmbraGWD`.
+- [x] Pin published implementation revision `376b6664cb4067180ef6c62f36a2dd54baf5f48b` in UmbraOS and validate the installed package.
 
 ## Unrestricted follow-up
 
 - GitHub access restored; repository created under UmbralCouncil.
 - Removed a Chromium crashpad test flag that caused subprocess crashes; all browser smoke checks now pass and the screenshot was inspected.
 - Native Nix package builds using Nix Electron 45.4.1, installs a desktop entry and logo, and runs without npm dependencies.
+
+- Native Electron launch verified under Xvfb: eight blocks render, the file bridge is available, and renderer `require` is undefined.
+- UmbraOS package built from the GitHub revision; x86_64 installed-app list includes `umbra-gwd` and aarch64 package evaluates.

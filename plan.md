@@ -43,3 +43,12 @@ Exercise insertion, canvas selection, inspector edits, source synchronization, u
 
 - Native Electron launch verified under Xvfb: eight blocks render, the file bridge is available, and renderer `require` is undefined.
 - UmbraOS package built from the GitHub revision; x86_64 installed-app list includes `umbra-gwd` and aarch64 package evaluates.
+
+## Import (0.1.1)
+
+- [x] Add a visible Import toolbar button using the native file picker in Electron and the standard file picker in browsers.
+- [x] Import one HTML page with selected CSS/JS, extracting inline sources and resolving selected local file references by filename.
+- [x] Support CSS-only/JS-only source replacement and saved Umbra projects; keep undo available.
+- [x] Report missing references; reject unsupported/duplicate filenames, multiple HTML pages, and inputs over 10 MB.
+- [x] Extend Chromium smoke coverage for linked/inline imports, CSS-only import, undo, missing references, and multiple-page rejection.
+- [ ] Publish 0.1.1 and advance the UmbraOS revision pin after native package validation.

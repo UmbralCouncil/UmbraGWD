@@ -1,6 +1,6 @@
 {
   "name": "umbra-gwd",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "private": true,
   "description": "Umbra Graphical Web Designer",
   "main": "electron/main.cjs",

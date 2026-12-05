@@ -45,6 +45,14 @@ npm start
 
 The initial workspace includes an editable sample studio website; use Create a new project to begin with a blank layout.
 
+## Import
+
+Click **Import** in the top toolbar. Select one `.html`/`.htm` page together with its `.css` and `.js` files (use Ctrl/⌘ to select multiple files). Inline styles/scripts and selected local stylesheet/script references are brought into the editor. The HTML title becomes the project name. Missing local CSS/JS references are listed after import; re-import with those files selected to include them.
+
+Selecting only CSS or JavaScript replaces that source tab while keeping the page and the other source tab. Select a single `.umbra` file to reopen a saved project. Every successful import can be undone. Imports accept up to 10 MB total and one HTML page at a time.
+
+Images, fonts, relative module imports, and other assets are not copied. Supply their URLs or keep them alongside the exported website. The editor imports the page body and consolidates styles/scripts; arbitrary head metadata and body attributes are outside the current project format.
+
 ## Export
 
 **Export → HTML, CSS & JavaScript** produces:

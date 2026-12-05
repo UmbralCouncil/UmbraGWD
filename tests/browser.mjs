@@ -36,9 +36,45 @@ try{
  await evaluate(`document.querySelector('[data-language="js"]').click();const source=document.querySelector('#source');source.value='document.body.dataset.tested = "yes";';source.dispatchEvent(new Event('input'))`);
  await evaluate(`document.querySelector('[data-action="export"]').click();document.querySelector('[data-action="export-files"]').click()`);
  await until('window.exportsCaptured !== null');const files=await evaluate('window.exportsCaptured');assert.equal(files['script.js'],'document.body.dataset.tested = "yes";');assert.match(files['index.html'],/Browser-tested heading/);assert.ok(!files['index.html'].includes('data-ugid'));assert.ok(files['styles.css'].length>100);
+ // Exercise the actual file-input change path with files selected through Chromium.
+ const importHTML='<!doctype html><html><head><title>Imported Studio</title><link rel="stylesheet" href="./styles.css?v=1"><style>.inline { color: teal }</style><script type="application/ld+json">{"name":"Studio"}</script></head><body><h1 class="inline">An imported website</h1><script src="script.js"></script><script>window.inlineImport = true;</script></body></html>';
+ await writeFile(path.join(profile,'index.html'),importHTML);
+ await writeFile(path.join(profile,'styles.css'),'body { background: pink; }');
+ await writeFile(path.join(profile,'script.js'),'window.externalImport = true;');
+ async function importPaths(paths){
+   const root=await send('DOM.getDocument');
+   const input=await send('DOM.querySelector',{nodeId:root.root.nodeId,selector:'#import-files'});
+   await send('DOM.setFileInputFiles',{nodeId:input.nodeId,files:paths.map(p=>path.join(profile,p))});
+ }
+ assert.equal(await evaluate(`!!document.querySelector('[data-action="import"]')`),true);
+ await importPaths(['index.html','styles.css','script.js']);
+ await until(`document.querySelector('#project-name').value === 'Imported Studio'`);
+ await evaluate(`document.querySelector('[data-action="export"]').click();document.querySelector('[data-action="export-files"]').click()`);
+ const imported=await evaluate('window.exportsCaptured');
+ assert.match(imported['index.html'],/An imported website/);
+ assert.match(imported['index.html'],/application\/ld\+json/);
+ assert.match(imported['styles.css'],/background: pink/);assert.match(imported['styles.css'],/color: teal/);
+ assert.match(imported['script.js'],/externalImport/);assert.match(imported['script.js'],/inlineImport/);
+ assert.equal((imported['script.js'].match(/externalImport/g)||[]).length,1);
+ await evaluate(`document.querySelector('[data-action="undo"]').click();document.querySelector('[data-action="export"]').click();document.querySelector('[data-action="export-files"]').click()`);
+ assert.match((await evaluate('window.exportsCaptured'))['index.html'],/Browser-tested heading/);
+ await importPaths(['styles.css']);
+ await until(`JSON.parse(localStorage.getItem('umbra-project')).css === 'body { background: pink; }'`);
+ await evaluate(`document.querySelector('[data-action="export"]').click();document.querySelector('[data-action="export-files"]').click()`);
+ const cssOnly=await evaluate('window.exportsCaptured');assert.equal(cssOnly['styles.css'],'body { background: pink; }');assert.match(cssOnly['index.html'],/Browser-tested heading/);assert.match(cssOnly['script.js'],/dataset.tested/);
+ await evaluate(`document.querySelector('[data-action="undo"]').click()`);
+ await importPaths(['index.html']);
+ await until(`document.querySelector('#modal').open`);
+ assert.match(await evaluate(`document.querySelector('#modal').textContent`),/styles.css/);
+ assert.match(await evaluate(`document.querySelector('#modal').textContent`),/script.js/);
+ await evaluate(`document.querySelector('#modal').close();document.querySelector('[data-action="undo"]').click()`);
+ await writeFile(path.join(profile,'second.html'),'<h1>Second page</h1>');
+ await importPaths(['index.html','second.html']);
+ await until(`document.querySelector('#toast').textContent === 'Import one HTML page at a time.'`);
+ assert.equal(await evaluate(`document.querySelector('#project-name').value`),'Untitled website');
  await evaluate(`document.querySelector('[data-mode="design"]').click();document.querySelector('[data-device="phone"]').click()`);
  assert.equal(await evaluate(`document.querySelector('#canvas-frame').style.width`),'390px');
  await evaluate(`document.querySelector('[data-device="desktop"]').click()`);
  await new Promise(r=>setTimeout(r,300));const screenshot=await send('Page.captureScreenshot',{format:'png'});await writeFile('test-results/workspace.png',Buffer.from(screenshot.data,'base64'));
- console.log('PASS: insertion, inspector, source synchronization, undo/redo, pending JS export, clean three-file export, responsive canvas.');
+ console.log('PASS: insertion, inspector, source synchronization, undo/redo, pending JS export, clean three-file export, responsive canvas, linked and inline website import, CSS-only import, import undo, missing-file notice, multiple-page rejection.');
 }finally{browser.kill();failPending(new Error('Browser closed'));await rm(profile,{recursive:true,force:true,maxRetries:3});}

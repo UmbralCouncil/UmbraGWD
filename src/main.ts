@@ -273,7 +273,7 @@ $('#inspector-content').addEventListener('change',e=>{const input=e.target as HT
 $('#project-name').addEventListener('change',()=>{remember();project.name=$<HTMLInputElement>('#project-name').value.trim()||'Untitled website';persist();renderInspector();});
 $('#element-search').addEventListener('input',()=>{const value=$<HTMLInputElement>('#element-search').value.toLowerCase();document.querySelectorAll<HTMLElement>('[data-element]').forEach(el=>el.hidden=!el.textContent?.toLowerCase().includes(value));});
 function finishImport(result: ReturnType<typeof importWebsite>, summary='') {
-  workspace=null;remember();project=result.project;selected='';normalize();update();
+  if(!result.project.files)workspace=null;remember();project=result.project;selected='';normalize();update();
   if(result.missing.length){
     const modal=$<HTMLDialogElement>('#modal');modal.onclose=null;modal.returnValue='';
     modal.innerHTML=`<form method="dialog"><span class="modal-symbol">◈</span><h2>Website imported.</h2><p>These local stylesheets or scripts were not found:</p><ul>${result.missing.map(name=>`<li>${esc(name)}</li>`).join('')}</ul><p>Import the site folder to include linked files and assets.${summary?' '+esc(summary):''}</p><button class="primary">Continue editing</button></form>`;
@@ -316,8 +316,9 @@ $('#import-files').addEventListener('change',async()=>{
     const sources=await Promise.all(sourceFiles.map(async file=>({name:file.name,content:await file.text()})));
     const importedAssets=Object.fromEntries(await Promise.all(assetFiles.map(async file=>[file.name,{mime:mimeFor(file.name),data:encodeBytes(new Uint8Array(await file.arrayBuffer()))}])));
     flushCode();
-    const result=sources.length?importWebsite(sources,project):{project:structuredClone(project),missing:[]};
-    if(assetFiles.length)result.project.assets={...(sources.some(file=>/\.html?$/i.test(file.name))?{}:result.project.assets),...importedAssets};
+    const result=project.files?{project:structuredClone(project),missing:[]}:sources.length?importWebsite(sources,project):{project:structuredClone(project),missing:[]};
+    if(result.project.files){for(const source of sources){result.project.files[source.name]=source.content;refreshPage(result.project,source.name);}for(const file of assetFiles)if(/\.(?:svg|json|txt|xml)$/i.test(file.name))result.project.files[file.name]=await file.text();}
+    if(assetFiles.length)result.project.assets={...(sources.some(file=>/\.html?$/i.test(file.name))&&!project.files?{}:result.project.assets),...importedAssets};
     result.project=parseProject(JSON.stringify(result.project));
     if(!sources.some(file=>/\.html?$/i.test(file.name)))sourceScope='shared';
     finishImport(result);

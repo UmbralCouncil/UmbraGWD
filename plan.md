@@ -51,4 +51,6 @@ Exercise insertion, canvas selection, inspector edits, source synchronization, u
 - [x] Support CSS-only/JS-only source replacement and saved Umbra projects; keep undo available.
 - [x] Report missing references; reject unsupported/duplicate filenames, multiple HTML pages, and inputs over 10 MB.
 - [x] Extend Chromium smoke coverage for linked/inline imports, CSS-only import, undo, missing references, and multiple-page rejection.
-- [ ] Publish 0.1.1 and advance the UmbraOS revision pin after native package validation.
+- [x] Publish 0.1.1 (implementation `03e0c39`) and advance the UmbraOS revision pin after native package validation.
+
+Import validation: all 10 unit checks, extended Chromium smoke test, Nix package build, and native Electron startup with the Import button pass. UmbraOS builds the same 0.1.1 package from the pinned GitHub revision.

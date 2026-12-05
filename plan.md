@@ -1,0 +1,42 @@
+# Umbra GWD — implementation plan
+
+Build a working Electron graphical web designer using MicroModem-V1's Umbral palette: canvas `#070707`, surfaces `#100e13`, borders `#292330`, violet `#8b5cf6`, lavender `#b9a1ff`.
+
+- [x] Scaffold a TypeScript/Vite frontend and a secure, frameless Electron shell with minimize, maximize/restore, and close controls.
+- [x] Build the decorated workspace: element library, layer tree, responsive canvas, property inspector, and status bar.
+- [x] Implement drag-and-drop element insertion and reordering, selection, editable text/styles, duplication, deletion, and undo/redo.
+- [x] Add HTML/CSS/JavaScript source editing synchronized with the visual document, device sizes, and an isolated interactive preview.
+- [x] Implement local recovery, new/open/save project files, and standalone HTML export using native dialogs on desktop and downloads in a browser.
+- [x] Run type checking and production builds; document launch instructions and limitations.
+- [x] Complete Chromium interaction smoke test; inspect the resulting workspace screenshot. Native Nix package builds successfully.
+
+## Scope decisions
+
+The initial release edits one website document per project, including arbitrary HTML, CSS, and JavaScript. Visual selection and editing operate on HTML body elements. Preview scripts run only in a sandboxed iframe; the editor renderer has no Node access. Projects are portable JSON files. Exports support separate `index.html`, `styles.css`, and `script.js` files, as well as standalone HTML. No backend or account is required.
+
+## Validation
+
+Exercise insertion, canvas selection, inspector edits, source synchronization, undo/redo, responsive sizes, project round-tripping, export, and preview isolation. Verify Electron IPC only exposes the specific window and file operations needed by the editor.
+
+## Results
+
+- `npm test`: all 10 checks passed (project/export behavior and mocked native file/IPC operations).
+- `npm run build`: TypeScript and Vite production build passed.
+- Electron main/preload/launcher and browser smoke-test scripts pass Node syntax checks.
+- Chromium launch attempted; denied by sandbox socket restrictions before page load. No browser or native desktop interaction pass is claimed.
+- Added NixOS development shell and an Electron launcher that prefers the system runtime.
+- Network package installation was unavailable. Validation used a local copy of MicroModem-V1's installed dependencies; the reference project was not edited. A lockfile is included for normal installs.
+
+## Publishing follow-up
+
+- [x] Fix NixOS launch by explicitly setting the native Electron path in both Nix shell definitions; avoid dependence on `which`.
+- [x] Add a vector logo and use it in the application title bar.
+- [x] Add a flake development shell (`nix develop`).
+- [ ] Publish using gh to `UmbralCouncil/UmbraGWD` (repository created).
+- [ ] Pin the published revision in UmbraOS and validate the installed package.
+
+## Unrestricted follow-up
+
+- GitHub access restored; repository created under UmbralCouncil.
+- Removed a Chromium crashpad test flag that caused subprocess crashes; all browser smoke checks now pass and the screenshot was inspected.
+- Native Nix package builds using Nix Electron 45.4.1, installs a desktop entry and logo, and runs without npm dependencies.

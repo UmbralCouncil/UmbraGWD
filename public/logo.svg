@@ -1,1 +1,30 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256"><defs><linearGradient id="v" x2="1" y2="1"><stop stop-color="#cbb6ff"/><stop offset="1" stop-color="#8051e7"/></linearGradient></defs><rect width="256" height="256" rx="58" fill="#100e13"/><rect x="15" y="15" width="226" height="226" rx="47" fill="none" stroke="#352846" stroke-width="2"/><path d="m128 40 83 48v80l-83 48-83-48V88Z" fill="#8b5cf610" stroke="url(#v)" stroke-width="5"/><path d="M81 95v55q0 28 28 28t28-28V95" fill="none" stroke="url(#v)" stroke-width="14" stroke-linecap="round"/><path d="m151 105 45 29-22 7-9 24Z" fill="#eeeaf7" stroke="#100e13" stroke-width="5" stroke-linejoin="round"/><path d="M62 73h12m-6-6v12" stroke="#b9a1ff" stroke-width="3"/></svg>
+<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 512 512" role="img" aria-labelledby="title">
+  <title id="title">Umbra web designer icon</title>
+  <defs>
+    <clipPath id="picture">
+      <rect x="267" y="211" width="122" height="88" rx="12"/>
+    </clipPath>
+  </defs>
+  <rect x="52" y="54" width="408" height="408" rx="92" fill="#C28AF3"/>
+  <!-- Eclipse and left half of the Umbra U, cut out with an even-odd path. -->
+  <path fill="#F9F9F9" fill-rule="evenodd" d="
+    M252 79 C155 86 79 159 79 250 C79 343 155 420 252 429 Z
+    M124 164 H156 V308 C156 353 188 390 239 386
+    C193 405 124 380 124 308 Z
+    M238 166 C194 170 160 208 160 254 C160 300 194 339 238 343 Z"/>
+  <!-- Open left edge of the browser joins the eclipse composition. -->
+  <path d="M260 123 H387 A25 25 0 0 1 412 148 V371 A25 25 0 0 1 387 396 H260 M260 181 H412"
+        fill="none" stroke="#F9F9F9" stroke-width="16"/>
+  <g fill="#F9F9F9">
+    <circle cx="323" cy="152" r="9"/>
+    <circle cx="353" cy="152" r="9"/>
+    <circle cx="382" cy="152" r="9"/>
+    <rect x="267" y="211" width="122" height="88" rx="12"/>
+    <rect x="267" y="318" width="122" height="16" rx="8"/>
+    <rect x="267" y="348" width="122" height="16" rx="8"/>
+  </g>
+  <g fill="#C28AF3" clip-path="url(#picture)">
+    <circle cx="354" cy="237" r="14"/>
+    <path d="M269 283 L300 249 Q306 243 312 249 L339 274 L353 263 Q360 257 366 263 L387 283 Q383 290 376 290 H280 Q272 290 269 283 Z"/>
+  </g>
+</svg>

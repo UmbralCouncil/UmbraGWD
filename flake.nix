@@ -8,7 +8,7 @@
     packages = each (system: let pkgs = import nixpkgs { inherit system; }; in {
       default = pkgs.callPackage ./packaging/package.nix {};
       umbra-gwd = self.packages.${system}.default;
-      release-bundle = pkgs.runCommand "umbra-gwd-0.4.3-${system}.tar.zst" {
+      release-bundle = pkgs.runCommand "umbra-gwd-0.4.2-${system}.tar.zst" {
         nativeBuildInputs = [ pkgs.gnutar pkgs.zstd ];
       } ''
         mkdir -p bundle/bin bundle/lib/umbra-gwd bundle/share

@@ -3,3 +3,6 @@ test-results/
 *.log
 
 dist-release/
+/dist/release-assets/
+/result
+/result-*

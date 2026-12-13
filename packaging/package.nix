@@ -1,7 +1,7 @@
 { lib, stdenvNoCC, electron, makeWrapper, copyDesktopItems, makeDesktopItem }:
 stdenvNoCC.mkDerivation {
   pname = "umbra-gwd";
-  version = "0.4.2";
+  version = "0.4.3";
   src = lib.cleanSourceWith {
     src = ../.;
     filter = path: type: let name = baseNameOf path; in

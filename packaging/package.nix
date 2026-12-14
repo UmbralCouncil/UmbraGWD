@@ -4,8 +4,15 @@ stdenvNoCC.mkDerivation {
   version = "0.4.3";
   src = lib.cleanSourceWith {
     src = ../.;
-    filter = path: type: let name = baseNameOf path; in
-      !(builtins.elem name [ ".git" "node_modules" "test-results" "result" ]);
+    filter = path: type:
+      let
+        name = baseNameOf path;
+        pathString = toString path;
+        releaseAssets = "${toString ../.}/dist/release-assets";
+      in
+      !(builtins.elem name [ ".git" "node_modules" "test-results" "result" ])
+      && pathString != releaseAssets
+      && !(lib.hasPrefix "${releaseAssets}/" pathString);
   };
   nativeBuildInputs = [ makeWrapper copyDesktopItems ];
   dontBuild = true;

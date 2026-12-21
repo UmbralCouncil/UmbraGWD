@@ -1,7 +1,7 @@
 { lib, stdenvNoCC, electron, makeWrapper, copyDesktopItems, makeDesktopItem }:
 stdenvNoCC.mkDerivation {
   pname = "umbra-gwd";
-  version = "0.4.4";
+  version = "0.4.5";
   src = lib.cleanSourceWith {
     src = ../.;
     filter = path: type:
@@ -27,6 +27,15 @@ stdenvNoCC.mkDerivation {
   }) ];
   installPhase = ''
     runHook preInstall
+    # A release with index.html but missing Vite's hashed assets opens as a
+    # black Electron window. Validate references before copying the bundle.
+    grep -q '\./assets/' dist/index.html
+    for asset in $(grep -oE '\./assets/[^" ]+' dist/index.html); do
+      test -f "dist/''${asset#./}" || {
+        echo "Missing frontend asset: $asset" >&2
+        exit 1
+      }
+    done
     mkdir -p $out/lib/umbra-gwd $out/bin $out/share/icons/hicolor/scalable/apps
     cp -r dist electron shared package.json $out/lib/umbra-gwd/
     cp assets/logo.svg $out/share/icons/hicolor/scalable/apps/umbra-gwd.svg

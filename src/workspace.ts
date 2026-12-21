@@ -3,6 +3,7 @@ import {decodeText,isText,type FolderFile} from './assets.ts';
 import {relativePath,resolvePath} from './paths.ts';
 export function readPage(filename:string,source:string):Page {
   const doc=new DOMParser().parseFromString(source,'text/html'),page=createPage(filename,doc.title||filename,doc.body.innerHTML);
+  page.css=doc.head.querySelector('style[data-umbra-motion]')?.textContent||'';
   page.bodyAttributes=Object.fromEntries([...doc.body.attributes].map(attr=>[attr.name,attr.value]));
   page.htmlAttributes=Object.fromEntries([...doc.documentElement.attributes].map(attr=>[attr.name,attr.value]));return page;
 }
@@ -29,10 +30,13 @@ export function syncWorkspacePages(project:Project,mapping:Record<string,string>
   for(const page of project.pages){
     const old=Object.keys(mapping).find(name=>mapping[name]===page.filename)||page.filename;
     const original=previous[old],doc=new DOMParser().parseFromString(original||'<!doctype html><html><head></head><body></body></html>','text/html');
-    const body=cleanHTML(page.html),changed=!original||old!==page.filename||body!==doc.body.innerHTML||page.title!==(doc.title||old)||JSON.stringify(page.bodyAttributes||{})!==JSON.stringify(Object.fromEntries([...doc.body.attributes].map(a=>[a.name,a.value])));
+    const body=cleanHTML(page.html),changed=!original||old!==page.filename||body!==doc.body.innerHTML||page.title!==(doc.title||old)||page.css!==(doc.head.querySelector('style[data-umbra-motion]')?.textContent||'')||JSON.stringify(page.bodyAttributes||{})!==JSON.stringify(Object.fromEntries([...doc.body.attributes].map(a=>[a.name,a.value])));
     if(changed){
       for(const el of doc.head.querySelectorAll('[href],[src]'))for(const attr of ['href','src']){const value=el.getAttribute(attr);if(!value)continue;const ref=resolvePath(value,old);if(ref&&(old!==page.filename||mapping[ref.path]))el.setAttribute(attr,relativePath(page.filename,mapping[ref.path]||ref.path)+ref.suffix);}
       doc.body.innerHTML=body;
+      let motionStyle=doc.head.querySelector<HTMLStyleElement>('style[data-umbra-motion]');
+      if(page.css){if(!motionStyle){motionStyle=doc.createElement('style');motionStyle.setAttribute('data-umbra-motion','');doc.head.append(motionStyle);}motionStyle.textContent=page.css;}
+      else motionStyle?.remove();
       if(page.title!==(doc.title||old))doc.title=page.title;
       for(const attr of [...doc.body.attributes])doc.body.removeAttribute(attr.name);for(const [key,value]of Object.entries(page.bodyAttributes||{}))doc.body.setAttribute(key,value);
       next[page.filename]=(original?.trimStart().toLowerCase().startsWith('<!doctype')||!original?'<!doctype html>\n':'')+doc.documentElement.outerHTML;

@@ -197,6 +197,19 @@ try{
  await evaluate(`window.umbra=undefined;document.querySelector('[data-action="export"]').click();document.querySelector('[data-action="export-files"]').click()`);
  let archive;for(let i=0;i<50;i++){archive=await readFile(path.join(profile,'downloads/folder-site.zip')).catch(()=>null);if(archive)break;await new Promise(r=>setTimeout(r,100));}
  assert.ok(archive,'Browser downloaded one ZIP');assert.equal(archive.readUInt32LE(0),0x04034b50);assert.ok(archive.includes(Buffer.from('deep/guides/team.html')));assert.ok(archive.includes(Buffer.from('images/logo.svg')));assert.ok(archive.includes(Buffer.from(logo)));
+ await evaluate(`document.querySelector('[data-mode="design"]').click();document.querySelector('[data-element="heading"]').click();document.querySelector('[data-motion-action="create"]').click()`);
+ assert.equal(await evaluate(`document.querySelectorAll('.motion-stop').length`),2);
+ await evaluate(`document.querySelector('[data-motion-action="add"]').click();const x=document.querySelector('[data-motion-key="x"][data-motion-frame="1"]');x.value='42';x.dispatchEvent(new Event('change',{bubbles:true}))`);
+ const animated=await evaluate(`JSON.parse(localStorage.getItem('umbra-project'))`);
+ const animatedPage=animated.pages.find(page=>page.id===animated.activePageId);
+ assert.match(animatedPage.css,/@keyframes umbra-motion-/);
+ assert.match(animatedPage.css,/translate\(42px,/);
+ if(animated.files)assert.match(animated.files[animatedPage.filename],/data-umbra-motion/);
+ await evaluate(`document.querySelector('[data-motion-action="delete"]').click()`);
+ const removed=await evaluate(`JSON.parse(localStorage.getItem('umbra-project'))`);
+ assert.ok(!removed.pages.find(page=>page.id===removed.activePageId).css.includes('@keyframes umbra-motion-'));
+ await evaluate(`document.querySelector('[data-action="undo"]').click()`);
+ assert.match((await evaluate(`JSON.parse(localStorage.getItem('umbra-project'))`)).pages.find(page=>page.id===animated.activePageId).css,/@keyframes umbra-motion-/);
  await new Promise(r=>setTimeout(r,300));const screenshot=await send('Page.captureScreenshot',{format:'png'});await writeFile('test-results/workspace.png',Buffer.from(screenshot.data,'base64'));
- console.log('PASS: insertion, inspector, source synchronization, undo/redo, pending JS export, clean three-file export, responsive canvas, linked and inline website import, CSS-only import, import undo, missing-file notice, multipage import, page creation/switching, pending edits, local/shared sources, rename, homepage, duplication, deletion, undo, save, site export and real sandboxed page-link navigation, real directory selection, nested assets, SVG rendering/editing, CSS imports, metadata, binary export and folder-project reopening, asset-library SVG insertion, loose SVG import, cross-directory page rename and an actual browser ZIP download.');
+ console.log('PASS: insertion, inspector, source synchronization, undo/redo, pending JS export, clean three-file export, responsive canvas, linked and inline website import, CSS-only import, import undo, missing-file notice, multipage import, page creation/switching, pending edits, local/shared sources, rename, homepage, duplication, deletion, undo, save, site export and real sandboxed page-link navigation, real directory selection, nested assets, SVG rendering/editing, CSS imports, metadata, binary export and folder-project reopening, asset-library SVG insertion, loose SVG import, cross-directory page rename an actual browser ZIP download, and visual keyframe editing with undo.');
 }finally{browser.kill();failPending(new Error('Browser closed'));await rm(profile,{recursive:true,force:true,maxRetries:3});}

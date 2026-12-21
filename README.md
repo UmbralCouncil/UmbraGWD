@@ -38,7 +38,8 @@ npm start
 - Drag a block onto the canvas, or click it to add beside the selected element. Drop onto a section/container to insert inside it.
 - Select an element on the canvas or in Layers. Edit text, classes, IDs, links, spacing, sizes, colors, and borders in Properties.
 - Double-click leaf text on the canvas to edit it; press Enter or click away to apply.
-- Drag layers to reorder. Dropping onto a container nests the layer; dropping onto another element places it after that element.
+- Drag layers or the selected canvas element to reorder. Dropping onto a container nests it; dropping onto another element places it after that element. Drag the selected element’s corner handle to set its width and height.
+- Use Properties for opacity, shadow, transforms, and CSS transitions. The Keyframes section lets you add animation stops, edit position, scale, rotation and opacity, set timing, and replay the result. Animations export as CSS and can also be refined in Code.
 - Switch to Code for the page body HTML, stylesheet, and JavaScript. Source changes apply automatically, including edits still pending when you save or export.
 - Switch to Preview to run the website's JavaScript. Desktop, tablet (768px), and phone (390px) buttons change the canvas width, constrained to available space.
 - Use the project menu to create/open a project. Recovery is stored automatically on this device; Save project writes a portable `.umbra` file.

@@ -210,6 +210,25 @@ try{
  assert.ok(!removed.pages.find(page=>page.id===removed.activePageId).css.includes('@keyframes umbra-motion-'));
  await evaluate(`document.querySelector('[data-action="undo"]').click()`);
  assert.match((await evaluate(`JSON.parse(localStorage.getItem('umbra-project'))`)).pages.find(page=>page.id===animated.activePageId).css,/@keyframes umbra-motion-/);
+ await evaluate(`document.querySelector('[data-element="rectangle"]').click()`);
+ await until(`document.querySelector('[data-property="position-mode"]')?.value === 'free'`);
+ assert.equal(await frameEvaluate(`document.querySelector('[aria-label="Rectangle"]')?.hasAttribute('data-umbra-selected')`),true);
+ const movedRectangle=await frameEvaluate(`(()=>{const el=document.querySelector('[aria-label="Rectangle"]');el.dispatchEvent(new PointerEvent('pointerdown',{bubbles:true,button:0,clientX:100,clientY:100}));document.dispatchEvent(new PointerEvent('pointermove',{bubbles:true,clientX:140,clientY:120}));document.dispatchEvent(new PointerEvent('pointerup',{bubbles:true,clientX:140,clientY:120}));return el.style.left+' '+el.style.top})()`);
+ assert.equal(movedRectangle,'120px 100px');
+ await until(`JSON.parse(localStorage.getItem('umbra-project')).pages.find(p=>p.id===JSON.parse(localStorage.getItem('umbra-project')).activePageId).html.includes('left: 120px')`);
+ assert.match(await evaluate(`JSON.parse(localStorage.getItem('umbra-project')).pages.find(p=>p.id===JSON.parse(localStorage.getItem('umbra-project')).activePageId).html`),/aria-label="Rectangle"[^>]*left: 120px; top: 100px/);
+ await evaluate(`document.querySelector('[data-element="heading"]').click();const mode=document.querySelector('[data-property="position-mode"]');mode.value='free';mode.dispatchEvent(new Event('change',{bubbles:true}))`);
+ await until(`(()=>{const p=JSON.parse(localStorage.getItem('umbra-project'));const html=p.pages.find(page=>page.id===p.activePageId).html;return [...new DOMParser().parseFromString(html,'text/html').querySelectorAll('h2')].at(-1)?.style.position==='absolute'})()`);
+ assert.equal(await frameEvaluate(`document.querySelector('[data-umbra-selected]')?.tagName`),'H2');
+ const movedHeading=await frameEvaluate(`(()=>{const el=document.querySelector('[data-umbra-selected]');const before=[parseFloat(el.style.left),parseFloat(el.style.top)];el.dispatchEvent(new PointerEvent('pointerdown',{bubbles:true,button:0,clientX:100,clientY:100}));document.dispatchEvent(new PointerEvent('pointermove',{bubbles:true,clientX:125,clientY:115}));document.dispatchEvent(new PointerEvent('pointerup',{bubbles:true,clientX:125,clientY:115}));return [parseFloat(el.style.left)-before[0],parseFloat(el.style.top)-before[1]]})()`);
+ assert.deepEqual(movedHeading,[25,15]);
+ await evaluate(`(()=>{const mode=document.querySelector('[data-property="position-mode"]');mode.value='flow';mode.dispatchEvent(new Event('change',{bubbles:true}))})()`);
+ await until(`document.querySelector('[data-property="position-mode"]')?.value === 'flow'`);
+ const directDrag=await frameEvaluate(`(()=>{const el=document.querySelector('[data-umbra-selected]');el.dispatchEvent(new PointerEvent('pointerdown',{bubbles:true,button:0,clientX:100,clientY:100}));document.dispatchEvent(new PointerEvent('pointermove',{bubbles:true,clientX:130,clientY:110}));document.dispatchEvent(new PointerEvent('pointerup',{bubbles:true,clientX:130,clientY:110}));return [el.style.position,el.style.left,el.style.top]})()`);
+ assert.equal(directDrag[0],'absolute');
+ await until(`document.querySelector('[data-property="position-mode"]')?.value === 'free'`);
+
+
  await new Promise(r=>setTimeout(r,300));const screenshot=await send('Page.captureScreenshot',{format:'png'});await writeFile('test-results/workspace.png',Buffer.from(screenshot.data,'base64'));
- console.log('PASS: insertion, inspector, source synchronization, undo/redo, pending JS export, clean three-file export, responsive canvas, linked and inline website import, CSS-only import, import undo, missing-file notice, multipage import, page creation/switching, pending edits, local/shared sources, rename, homepage, duplication, deletion, undo, save, site export and real sandboxed page-link navigation, real directory selection, nested assets, SVG rendering/editing, CSS imports, metadata, binary export and folder-project reopening, asset-library SVG insertion, loose SVG import, cross-directory page rename an actual browser ZIP download, and visual keyframe editing with undo.');
+ console.log('PASS: insertion, inspector, source synchronization, undo/redo, pending JS export, clean three-file export, responsive canvas, linked and inline website import, CSS-only import, import undo, missing-file notice, multipage import, page creation/switching, pending edits, local/shared sources, rename, homepage, duplication, deletion, undo, save, site export and real sandboxed page-link navigation, real directory selection, nested assets, SVG rendering/editing, CSS imports, metadata, binary export and folder-project reopening, asset-library SVG insertion, loose SVG import, cross-directory page rename an actual browser ZIP download, visual keyframe editing with undo, freeform shape dragging, and direct dragging of an existing element.');
 }finally{browser.kill();failPending(new Error('Browser closed'));await rm(profile,{recursive:true,force:true,maxRetries:3});}
